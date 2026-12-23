@@ -61,6 +61,18 @@ Row Pin o----+----[Button]----+----o Column Pin
 
 The pins are polled once every 10ms.
 
+A report goes to the host whenever the set of pressed keys changes, so a key pressed before the previous one is released is not lost.
+
+## Tests
+
+The scan and the reports have a host test. It needs a C++ compiler and no Pico SDK:
+
+```bash
+cmake -B build-tests -S tests
+cmake --build build-tests
+ctest --test-dir build-tests --output-on-failure
+```
+
 ## HID Keycodes
 
 The HID keycodes are defined in `pico-sdk/lib/tinyusb/src/class/hid/hid.h`. This list is a useful reference for customizing the key map.

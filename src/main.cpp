@@ -32,9 +32,11 @@
 
 #include "usb_descriptors.h"
 #include "key_matrix.h"
+#include "key_report.h"
 
  // --- Global object for our keypad ---
 KeyMatrix keyboard;
+KeyReport key_report;
 
 // --- Function Prototype ---
 void hid_task(void);
@@ -56,13 +58,9 @@ int main(void) {
 // HID Task
 //--------------------------------------------------------------------+
 
-static void send_hid_report() {
-    // skip if hid is not ready yet
-    if (!tud_hid_ready())
-        return;
-
-    // Use the key_codes array from our global keyboard object
-    tud_hid_keyboard_report(REPORT_ID_KEYBOARD, 0, keyboard.key_codes);
+// Returns false if the host cannot take a report yet.
+static bool send_hid_report(const uint8_t (&key_codes)[6]) {
+    return tud_hid_ready() && tud_hid_keyboard_report(REPORT_ID_KEYBOARD, 0, key_codes);
 }
 
 // Polls the keypad and sends a report if needed
@@ -79,12 +77,8 @@ void hid_task(void) {
     // Scan the matrix to see if any keys are pressed
     bool const keys_pressed = keyboard.update();
 
-    // We send a report if the state has changed (keys are pressed now, or were just released)
-    static bool last_keys_pressed = false;
-    if (keys_pressed != last_keys_pressed) {
-        send_hid_report();
-    }
-    last_keys_pressed = keys_pressed;
+    // We send a report if the set of pressed keys has changed
+    key_report.update(keyboard.key_codes, send_hid_report);
 
     // Remote wakeup
     if (tud_suspended() && keys_pressed) {
